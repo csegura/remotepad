@@ -47,6 +47,10 @@ The binary selects the window and goes to background automatically on both platf
 
 ### Windows application (GUI)
 
+![RemotePad Windows application](doc/gui-windows.png)
+
+![RemotePad running, showing the QR code for the tablet](doc/gui-qr.png)
+
 `remotepad-gui.exe` is a windowed application with the same engine and no console:
 
 - Pick the target from the list: a whole monitor (**Full screen - Monitor N**) or a single window. Use the monitor buttons above the list to show only the windows on one monitor. **Choose by click** selects the window under the cursor (ESC cancels).
