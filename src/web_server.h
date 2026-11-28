@@ -25,6 +25,9 @@ public:
     // Stop the server (close all sockets)
     void stop();
 
+    // True once the socket is listening and the loop is ready to accept stop()
+    bool isReady() const { return ready_.load(); }
+
 private:
     void watchPlatform();
     void processPlatformEvents();
@@ -39,6 +42,7 @@ private:
     std::string instanceId_;
     std::function<void(std::string_view)> broadcast_;
     std::atomic<bool> running_{false};
+    std::atomic<bool> ready_{false};
     std::thread platformWatcher_;
     std::function<void()> closeApp_;
 };

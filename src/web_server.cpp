@@ -268,10 +268,12 @@ void WebServer::run() {
         app.publish("broadcast", msg, uWS::OpCode::TEXT);
     };
     platformWatcher_ = std::thread([this]() { watchPlatform(); });
+    ready_ = (listenSocket_ != nullptr);
 
     app.run();
     closeApp_ = nullptr;
 
+    ready_ = false;
     running_ = false;
     if (platformWatcher_.joinable()) {
         platformWatcher_.join();

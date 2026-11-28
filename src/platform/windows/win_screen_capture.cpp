@@ -184,17 +184,23 @@ std::string sanitizeFilename(std::string value) {
 WinScreenCapture::WinScreenCapture(HWND target)
     : target_(target) {}
 
+WinScreenCapture::WinScreenCapture(RECT screenRect)
+    : useRegion_(true), region_(screenRect) {}
+
 platform::CaptureFrame WinScreenCapture::capture() {
     platform::CaptureFrame frame;
-    if (!IsWindow(target_)) {
-        std::cerr << "Invalid target HWND for capture" << std::endl;
-        return frame;
-    }
-
     RECT rect{};
-    if (!GetWindowRect(target_, &rect)) {
-        std::cerr << "GetWindowRect failed: " << GetLastError() << std::endl;
-        return frame;
+    if (useRegion_) {
+        rect = region_;
+    } else {
+        if (!IsWindow(target_)) {
+            std::cerr << "Invalid target HWND for capture" << std::endl;
+            return frame;
+        }
+        if (!GetWindowRect(target_, &rect)) {
+            std::cerr << "GetWindowRect failed: " << GetLastError() << std::endl;
+            return frame;
+        }
     }
 
     const int width = static_cast<int>(std::max<LONG>(1, rect.right - rect.left));
@@ -237,7 +243,7 @@ platform::CaptureFrame WinScreenCapture::capture() {
         rect.left,
         rect.top,
         SRCCOPY | CAPTUREBLT);
-    if (!copied) {
+    if (!copied && !useRegion_) {
         copied = PrintWindow(target_, memDc, PW_RENDERFULLCONTENT);
     }
 

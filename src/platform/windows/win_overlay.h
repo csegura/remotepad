@@ -21,11 +21,16 @@
 class WinOverlay : public platform::IOverlay {
 public:
     explicit WinOverlay(HWND target);
+    // Overlay over a fixed screen rectangle (for example a whole monitor).
+    WinOverlay(RECT screenRect, std::string name);
     ~WinOverlay() override;
 
     bool init() override;
     int getEventFd() const override;
     std::vector<platform::OverlayAction> pollActions() override;
+
+    // Thread-safe: queues an action (for example Clear) for the server loop to apply.
+    void requestAction(platform::OverlayAction action) { pushAction(action); }
 
     void activate() override;
     void deactivate() override;
@@ -88,6 +93,8 @@ private:
 
     HWND target_ = nullptr;
     std::string targetName_;
+    bool useRegion_ = false;
+    RECT region_{};
 
     std::thread uiThread_;
     mutable std::mutex mutex_;

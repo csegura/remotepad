@@ -38,11 +38,10 @@ target_include_directories(uWebSockets INTERFACE ${CMAKE_CURRENT_SOURCE_DIR}/dep
 target_compile_definitions(uWebSockets INTERFACE UWS_NO_ZLIB)
 target_link_libraries(uWebSockets INTERFACE uSockets)
 
-# Main executable
-set(COMMON_SOURCES
+# Engine shared by the console executable and the Windows GUI
+set(CORE_SOURCES
     src/app_config.cpp
     src/draw_color.cpp
-    src/main.cpp
     src/remote_pad.cpp
     src/web_server.cpp
 )
@@ -54,6 +53,7 @@ if(WIN32)
     list(APPEND PLATFORM_SOURCES
         src/platform/windows/win_overlay.cpp
         src/platform/windows/win_screen_capture.cpp
+        src/platform/windows/win_helpers.cpp
     )
     list(APPEND PLATFORM_LIBS
         gdiplus
@@ -81,22 +81,21 @@ else()
     )
 endif()
 
-add_executable(remotepad
-    ${COMMON_SOURCES}
+add_library(remotepad_core STATIC
+    ${CORE_SOURCES}
     ${PLATFORM_SOURCES}
 )
 
-target_include_directories(remotepad PRIVATE src)
-
-target_link_libraries(remotepad PRIVATE
+target_include_directories(remotepad_core PUBLIC src)
+target_link_libraries(remotepad_core PUBLIC
     ${PLATFORM_LIBS}
     uWebSockets
     nlohmann_json::nlohmann_json
 )
 
-target_compile_definitions(remotepad PRIVATE LIBUS_NO_SSL)
+target_compile_definitions(remotepad_core PUBLIC LIBUS_NO_SSL)
 if(WIN32)
-    target_compile_definitions(remotepad PRIVATE WIN32_LEAN_AND_MEAN NOMINMAX)
+    target_compile_definitions(remotepad_core PUBLIC WIN32_LEAN_AND_MEAN NOMINMAX)
 endif()
 
 # Embed client files into the binary
@@ -129,7 +128,38 @@ if(EMBED_CLIENT)
         )
     endif()
     add_custom_target(embed_client DEPENDS "${EMBED_HEADER}")
-    add_dependencies(remotepad embed_client)
-    target_include_directories(remotepad PRIVATE "${CMAKE_BINARY_DIR}")
-    target_compile_definitions(remotepad PRIVATE EMBED_CLIENT)
+    add_dependencies(remotepad_core embed_client)
+    target_include_directories(remotepad_core PUBLIC "${CMAKE_BINARY_DIR}")
+    target_compile_definitions(remotepad_core PUBLIC EMBED_CLIENT)
 endif()
+
+# Console executable (unchanged behaviour)
+set(WIN_RESOURCES)
+if(WIN32)
+    set(WIN_RESOURCES src/platform/windows/remotepad.rc)
+endif()
+
+add_executable(remotepad
+    src/main.cpp
+    ${WIN_RESOURCES}
+)
+target_link_libraries(remotepad PRIVATE remotepad_core)
+
+# Windows GUI (no console window)
+if(WIN32)
+    add_executable(remotepad-gui WIN32
+        src/gui/gui_main.cpp
+        src/gui/main_window.cpp
+        src/gui/session.cpp
+        src/gui/strings.cpp
+        ${CMAKE_CURRENT_SOURCE_DIR}/third_party/qrcodegen/qrcodegen.cpp
+        ${WIN_RESOURCES}
+    )
+    target_include_directories(remotepad-gui PRIVATE
+        src
+        ${CMAKE_CURRENT_SOURCE_DIR}/third_party/qrcodegen
+    )
+    target_link_libraries(remotepad-gui PRIVATE remotepad_core comctl32 shell32 user32 gdi32 dwmapi advapi32)
+    target_compile_options(remotepad-gui PRIVATE $<$<CXX_COMPILER_ID:MSVC>:/utf-8>)
+endif()
+

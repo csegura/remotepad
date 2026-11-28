@@ -1,5 +1,7 @@
 # RemotePad
 
+<p align="center"><img src="assets/remotepad-logo.png" width="128" alt="RemotePad logo"></p>
+
 Use your tablet or phone as a drawing pad for any application window on your Linux or Windows desktop.
 
 ![](doc/remotepad.png)
@@ -42,6 +44,21 @@ remotepad.exe current -p 8080  # Use custom port
 ```
 
 The binary selects the window and goes to background automatically on both platforms. The server runs on port `50005` by default. Access the drawing interface from your tablet at `http://<your-ip>:50005`.
+
+### Windows application (GUI)
+
+`remotepad-gui.exe` is a windowed application with the same engine and no console:
+
+- Pick the target from the list: a whole monitor (**Full screen - Monitor N**) or a single window. Use the monitor buttons above the list to show only the windows on one monitor. **Choose by click** selects the window under the cursor (ESC cancels).
+- The preview shows a live thumbnail of the selected window or monitor.
+- Set the port, then **Start** / **Stop**. While running, the tablet URL and a QR code are shown; **Copy** copies the URL.
+- **Clear drawings** removes the strokes from the overlay and from the tablets. Stopping the session or closing the GUI also clears the overlay.
+- Project page: https://github.com/csegura/remotepad (linked in the GUI header).
+- Closing the window keeps the session running in the notification area. Use the tray menu to show the window, stop the session or quit.
+- The interface is in English and Spanish, following the Windows display language.
+- Only one GUI instance runs at a time; starting it again brings the existing window to the front.
+
+The GUI runs the session inside its own process, so it does not use `remotepad.exe stop`. Do not run the GUI and `remotepad.exe` at the same time on the same port.
 
 ### Tablet UI
 
@@ -110,6 +127,15 @@ cmake --preset vs2022-x64
 cmake --build --preset vs2022-x64-release
 ```
 
+This produces `remotepad.exe` (console) and `remotepad-gui.exe` (windowed application) in `build\vs2022-x64\Release`.
+
+Installer (optional): install [Inno Setup 6](https://jrsoftware.org/isinfo.php), then run
+
+```powershell
+tools\release.ps1 -Installer
+```
+
+The installer is written to `release\RemotePad-Setup-<version>.exe`. The installed shortcuts use `Documents\RemotePad` as working directory, where screenshots are saved.
 
 ## VS Code Integration
 
@@ -127,6 +153,7 @@ Add a keyboard shortcut (e.g. CTRL+Shift+9) via Preferences > Open Keyboard Shor
 
 ## License
 
-MIT License - Carlos Segura 2023-2026 s(@romheat)
+MIT License - (c) 2023-2026 Carlos Segura Sanz (@romheat) - https://blog.romheat.net
 
 The author condemns war and armed aggression, and does not support the use of this software for military aggression, war crimes, or attacks on civilians.
+

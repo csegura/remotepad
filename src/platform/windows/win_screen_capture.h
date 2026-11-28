@@ -15,10 +15,14 @@
 class WinScreenCapture : public platform::IScreenCapture {
 public:
     explicit WinScreenCapture(HWND target);
+    // Capture a fixed screen rectangle (for example a whole monitor).
+    explicit WinScreenCapture(RECT screenRect);
 
     platform::CaptureFrame capture() override;
     void takeScreenshot(const std::string& dir, const std::string& name) override;
 
 private:
     HWND target_ = nullptr;
+    bool useRegion_ = false;
+    RECT region_{};
 };

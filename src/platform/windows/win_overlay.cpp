@@ -59,6 +59,9 @@ void unregisterHotkeys(HWND hwnd) {
 WinOverlay::WinOverlay(HWND target)
     : target_(target) {}
 
+WinOverlay::WinOverlay(RECT screenRect, std::string name)
+    : targetName_(std::move(name)), useRegion_(true), region_(screenRect) {}
+
 WinOverlay::~WinOverlay() {
     if (uiThread_.joinable() && initOk_) {
         OverlayCommand shutdown;
@@ -71,16 +74,18 @@ WinOverlay::~WinOverlay() {
 }
 
 bool WinOverlay::init() {
-    if (!IsWindow(target_)) {
-        std::cerr << "Invalid target HWND" << std::endl;
-        return false;
-    }
+    if (!useRegion_) {
+        if (!IsWindow(target_)) {
+            std::cerr << "Invalid target HWND" << std::endl;
+            return false;
+        }
 
-    wchar_t title[256]{};
-    GetWindowTextW(target_, title, 256);
-    targetName_ = toUtf8(title);
-    if (targetName_.empty()) {
-        targetName_ = "window";
+        wchar_t title[256]{};
+        GetWindowTextW(target_, title, 256);
+        targetName_ = toUtf8(title);
+        if (targetName_.empty()) {
+            targetName_ = "window";
+        }
     }
 
     uiThread_ = std::thread([this]() { runUiThread(); });
@@ -490,7 +495,9 @@ void WinOverlay::updateLayeredWindowContent() {
 
 void WinOverlay::refreshTargetRect() {
     RECT rect{};
-    if (!GetWindowRect(target_, &rect)) {
+    if (useRegion_) {
+        rect = region_;
+    } else if (!GetWindowRect(target_, &rect)) {
         return;
     }
 
