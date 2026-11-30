@@ -93,3 +93,11 @@
 - Preview updates on poll cycle (throttled via `previewDirty_` flag) to avoid slowing drawing
 - Flag forwarded through spawnBackground → --run, and through remotepad.sh
 - Files modified: `src/platform/linux/linux_overlay.h`, `src/platform/linux/linux_overlay.cpp`, `src/main.cpp`, `remotepad.sh`
+
+## 2026-11-30 — Internet relay groundwork (branch v2)
+- Relay on Cloudflare Workers Free + SQLite Durable Objects lives in a separate repo (`remotepad-relay`); the host and the tablet both connect out to it, so no port forwarding
+- Split message handling from the transport (`ClientChannel`, `message_handler`) so LAN WebSocket and relay share one code path
+- Client sends `drawmovebatch` (50 ms batches) in relay mode to stay inside the Free plan quota (incoming WS messages count 20:1)
+- Host relay client uses IXWebSocket + mbedTLS from CMake FetchContent; mbedTLS has no system CA store, so `third_party/cacert/cacert.pem` (curl, 2026-11-05) is embedded and must be refreshed from time to time
+- Linux build moved to CMake (the Makefile now wraps it) because the relay client needs fetched dependencies
+- Client assets use absolute paths so the page works under `/r/<room>`
