@@ -18,4 +18,5 @@ Plan: ~/.claude/plans/some-times-client-and-nested-ullman.md
 - [ ] GUI/CLI: relay option, room id + secret, QR with relay URL, strings ES/EN
 - [ ] Image size check against the WS message limit (JPEG/WebP or downscale if needed)
 - [ ] Docs: readme section, HISTORY.md
-- [ ] Test across two networks
+- [x] Relay deployed: https://remotepad-relay.romheat.workers.dev (wss e2e OK with the embedded CA bundle)
+- [ ] Test across two networks with the real app (needs a Linux/Windows build with RELAY_URL set)
