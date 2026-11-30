@@ -94,6 +94,15 @@ Port priority (highest to lowest):
 Optional `.env` file or environment variables:
 
 - `SERVER_PORT=50005`
+- `RELAY_URL=wss://<your-relay>` enables the optional Internet relay (see below). Not set by default.
+
+### Internet relay (optional)
+
+By default RemotePad works only on your local network: the tablet opens `http://<PC-IP>:50005`.
+
+When the tablet and the PC are on different networks, set `RELAY_URL` to a relay built from the `remotepad-relay` project (Cloudflare Workers). The LAN server keeps working, and RemotePad also connects out to the relay. Each session uses a new random room and secret. The console version prints an `Internet:` URL, and the Windows application shows it in the QR code instead of the LAN address. Open that URL on the tablet.
+
+The traffic goes through the relay over TLS, so the relay operator can see it. Use your own relay for private screens.
 
 
 ## Building

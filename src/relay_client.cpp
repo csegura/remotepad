@@ -46,9 +46,13 @@ RelayClient::~RelayClient() {
     stop();
 }
 
+std::string relayTabletUrl(const RelayConfig& config) {
+    const std::string base = withScheme(withScheme(config.baseUrl, "wss://", "https://"), "ws://", "http://");
+    return base + "/r/" + config.room + "#" + config.secret;
+}
+
 std::string RelayClient::tabletUrl() const {
-    const std::string base = withScheme(withScheme(config_.baseUrl, "wss://", "https://"), "ws://", "http://");
-    return base + "/r/" + config_.room + "#" + config_.secret;
+    return relayTabletUrl(config_);
 }
 
 void RelayClient::start() {

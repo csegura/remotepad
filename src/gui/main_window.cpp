@@ -857,6 +857,10 @@ std::optional<int> MainWindow::readPort(std::wstring& error) const {
 }
 
 std::string MainWindow::urlUtf8() const {
+    const std::string relayUrl = session_.relayUrl();
+    if (!relayUrl.empty()) {
+        return relayUrl;
+    }
     return "http://" + lanIp_ + ":" + std::to_string(session_.port());
 }
 

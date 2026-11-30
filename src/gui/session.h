@@ -49,6 +49,9 @@ public:
     bool isRunning() const { return running_.load(); }
     int port() const { return port_; }
 
+    // Tablet URL through the Internet relay; empty when the relay is not configured.
+    std::string relayUrl() const;
+
 private:
     WinOverlay* overlay_ = nullptr; // owned by pad_
     std::unique_ptr<RemotePad> pad_;

@@ -1,5 +1,6 @@
 #include "app_config.h"
 #include "remote_pad.h"
+#include "relay_client.h"
 #include "web_server.h"
 
 #ifndef _WIN32
@@ -185,6 +186,7 @@ static void printWindowList(const std::vector<xtools::WindowEntry>& windows) {
 static int runServerForeground(Window target, int portOverride) {
     AppConfig config = loadConfig();
     if (portOverride > 0) config.port = portOverride;
+    ensureRelayIdentity(config);
 
     Display* dpy = XOpenDisplay(nullptr);
     if (!dpy) {
@@ -204,6 +206,9 @@ static int runServerForeground(Window target, int portOverride) {
     std::string staticDir = "./client";
 
     WebServer server(config.port, staticDir, pad);
+    if (config.relayEnabled()) {
+        server.enableRelay({config.relayUrl, config.relayRoom, config.relaySecret});
+    }
     g_server = &server;
 
     writePidFile();
@@ -336,6 +341,7 @@ int main(int argc, char* argv[]) {
     // Resolve effective port for display
     AppConfig config = loadConfig();
     if (portOverride > 0) config.port = portOverride;
+    ensureRelayIdentity(config);
 
     // Fork to background
     pid_t childPid = 0;
@@ -378,6 +384,10 @@ int main(int argc, char* argv[]) {
 
     std::cout << "remotepad running (pid " << childPid << ")" << std::endl;
     std::cout << "  Tablet: http://" << ip << ":" << config.port << std::endl;
+    if (config.relayEnabled()) {
+        std::cout << "  Internet: "
+                  << relayTabletUrl({config.relayUrl, config.relayRoom, config.relaySecret}) << std::endl;
+    }
     std::cout << "  Stop:   remotepad stop" << std::endl;
 
     std::cout << "\nKeys:\n"
@@ -615,6 +625,7 @@ static int runServerForeground(HWND target, int portOverride) {
 
     AppConfig config = loadConfig();
     if (portOverride > 0) config.port = portOverride;
+    ensureRelayIdentity(config);
     auto overlay = std::make_unique<WinOverlay>(target);
     auto capture = std::make_unique<WinScreenCapture>(target);
     RemotePad pad(std::move(overlay), std::move(capture), config);
@@ -632,6 +643,9 @@ static int runServerForeground(HWND target, int portOverride) {
     HANDLE stopEvent = CreateEventA(nullptr, TRUE, FALSE, getStopEventName().c_str());
 
     WebServer server(config.port, staticDir.string(), pad);
+    if (config.relayEnabled()) {
+        server.enableRelay({config.relayUrl, config.relayRoom, config.relaySecret});
+    }
 
     std::thread stopWatcher([&server, stopEvent]() {
         if (!stopEvent) return;
@@ -744,6 +758,7 @@ int main(int argc, char* argv[]) {
 
     AppConfig config = loadConfig();
     if (portOverride > 0) config.port = portOverride;
+    ensureRelayIdentity(config);
 
     DWORD childPid = 0;
     if (!spawnBackground(target, config.port, childPid)) {
@@ -755,6 +770,10 @@ int main(int argc, char* argv[]) {
 
     std::cout << "remotepad running (pid " << childPid << ")" << std::endl;
     std::cout << "  Tablet: http://" << ip << ":" << config.port << std::endl;
+    if (config.relayEnabled()) {
+        std::cout << "  Internet: "
+                  << relayTabletUrl({config.relayUrl, config.relayRoom, config.relaySecret}) << std::endl;
+    }
     std::cout << "  Stop:   remotepad.exe stop" << std::endl;
 
     std::cout << "\nKeys:\n"

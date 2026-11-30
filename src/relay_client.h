@@ -18,6 +18,9 @@ struct RelayConfig {
     std::string secret;
 };
 
+// URL for the tablet, to show as a QR code: https://<relay>/r/<room>#<secret>
+std::string relayTabletUrl(const RelayConfig& config);
+
 // Outbound connection from the host to the Internet relay. Tablets that reach
 // the relay are exposed to the message handler as one ClientChannel each.
 class RelayClient {

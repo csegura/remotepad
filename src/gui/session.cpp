@@ -53,6 +53,10 @@ bool Session::start(const winhelpers::Target& target, int port, HWND notifyWindo
 
     const std::string staticDir = winhelpers::resolveStaticDir().string();
     server_ = std::make_unique<WebServer>(port, staticDir, *pad_);
+    ensureRelayIdentity(config);
+    if (config.relayEnabled()) {
+        server_->enableRelay({config.relayUrl, config.relayRoom, config.relaySecret});
+    }
     port_ = port;
     finished_ = false;
     running_ = true;
@@ -95,6 +99,10 @@ void Session::stop() {
     overlay_ = nullptr;
     pad_.reset();
     running_ = false;
+}
+
+std::string Session::relayUrl() const {
+    return server_ ? server_->relayTabletUrl() : "";
 }
 
 void Session::clearDrawings() {
