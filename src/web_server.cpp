@@ -45,6 +45,20 @@ WebServer::WebServer(int port, const std::string& staticDir, RemotePad& pad)
     instanceId_ = std::to_string(gen());
 }
 
+void WebServer::enableRelay(const RelayConfig& config) {
+    relay_ = std::make_unique<RelayClient>(
+        config,
+        instanceId_,
+        [this](ClientChannel& channel, std::string_view message) {
+            handleClientMessage(channel, message, pad_);
+        },
+        [this](std::function<void()> task) { loop_->defer(std::move(task)); });
+}
+
+std::string WebServer::relayTabletUrl() const {
+    return relay_ ? relay_->tabletUrl() : "";
+}
+
 std::string WebServer::getMimeType(const std::string& path) {
     if (path.ends_with(".html")) return "text/html";
     if (path.ends_with(".css")) return "text/css";
@@ -73,6 +87,9 @@ void WebServer::processPlatformEvents() {
     if (pad_.consumeClearFlag() && broadcast_) {
         json evt = {{"event", "clear"}};
         broadcast_(evt.dump());
+        if (relay_) {
+            relay_->broadcast(evt.dump());
+        }
     }
 }
 
@@ -184,9 +201,15 @@ void WebServer::run() {
     };
     platformWatcher_ = std::thread([this]() { watchPlatform(); });
     ready_ = (listenSocket_ != nullptr);
+    if (relay_) {
+        relay_->start();
+    }
 
     app.run();
     closeApp_ = nullptr;
+    if (relay_) {
+        relay_->stop();
+    }
 
     ready_ = false;
     running_ = false;

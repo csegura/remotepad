@@ -38,12 +38,46 @@ target_include_directories(uWebSockets INTERFACE ${CMAKE_CURRENT_SOURCE_DIR}/dep
 target_compile_definitions(uWebSockets INTERFACE UWS_NO_ZLIB)
 target_link_libraries(uWebSockets INTERFACE uSockets)
 
+# Outbound secure WebSocket (Internet relay): IXWebSocket on top of mbedTLS.
+# mbedTLS has no system CA store, so a CA bundle is embedded (see below).
+set(ENABLE_TESTING OFF CACHE BOOL "" FORCE)
+set(ENABLE_PROGRAMS OFF CACHE BOOL "" FORCE)
+set(MBEDTLS_FATAL_WARNINGS OFF CACHE BOOL "" FORCE)
+set(USE_STATIC_MBEDTLS_LIBRARY ON CACHE BOOL "" FORCE)
+set(USE_SHARED_MBEDTLS_LIBRARY OFF CACHE BOOL "" FORCE)
+FetchContent_Declare(
+    mbedtls
+    GIT_REPOSITORY https://github.com/Mbed-TLS/mbedtls.git
+    GIT_TAG mbedtls-3.6.8
+    GIT_SHALLOW TRUE
+    EXCLUDE_FROM_ALL
+)
+FetchContent_MakeAvailable(mbedtls)
+
+set(USE_TLS ON CACHE BOOL "" FORCE)
+set(USE_MBED_TLS ON CACHE BOOL "" FORCE)
+set(USE_ZLIB OFF CACHE BOOL "" FORCE)
+set(MBEDTLS_FOUND ON)
+set(MBEDTLS_INCLUDE_DIRS ${mbedtls_SOURCE_DIR}/include)
+set(MBEDTLS_LIBRARIES mbedtls mbedx509 mbedcrypto)
+set(CMAKE_SKIP_INSTALL_RULES ON)
+FetchContent_Declare(
+    ixwebsocket
+    GIT_REPOSITORY https://github.com/machinezone/IXWebSocket.git
+    GIT_TAG v13.0.0
+    GIT_SHALLOW TRUE
+    EXCLUDE_FROM_ALL
+)
+FetchContent_MakeAvailable(ixwebsocket)
+target_compile_definitions(ixwebsocket PRIVATE IXWEBSOCKET_USE_MBED_TLS_MIN_VERSION_3)
+
 # Engine shared by the console executable and the Windows GUI
 set(CORE_SOURCES
     src/app_config.cpp
     src/draw_color.cpp
     src/remote_pad.cpp
     src/message_handler.cpp
+    src/relay_client.cpp
     src/web_server.cpp
 )
 
@@ -91,6 +125,7 @@ target_include_directories(remotepad_core PUBLIC src)
 target_link_libraries(remotepad_core PUBLIC
     ${PLATFORM_LIBS}
     uWebSockets
+    ixwebsocket
     nlohmann_json::nlohmann_json
 )
 
@@ -133,6 +168,33 @@ if(EMBED_CLIENT)
     target_include_directories(remotepad_core PUBLIC "${CMAKE_BINARY_DIR}")
     target_compile_definitions(remotepad_core PUBLIC EMBED_CLIENT)
 endif()
+
+# Embed the CA bundle used to verify the relay certificate
+set(CACERT_HEADER "${CMAKE_BINARY_DIR}/embedded_cacert_data.h")
+if(WIN32)
+    add_custom_command(
+        OUTPUT "${CACERT_HEADER}"
+        COMMAND powershell -ExecutionPolicy Bypass -File
+                "${CMAKE_SOURCE_DIR}/tools/embed_client.ps1"
+                -ClientDir "${CMAKE_SOURCE_DIR}/third_party/cacert"
+                -Output "${CACERT_HEADER}"
+        DEPENDS ${CMAKE_SOURCE_DIR}/third_party/cacert/cacert.pem
+                ${CMAKE_SOURCE_DIR}/tools/embed_client.ps1
+        COMMENT "Embedding CA bundle"
+    )
+else()
+    add_custom_command(
+        OUTPUT "${CACERT_HEADER}"
+        COMMAND bash "${CMAKE_SOURCE_DIR}/tools/embed_client.sh"
+                "${CMAKE_SOURCE_DIR}/third_party/cacert" "${CACERT_HEADER}"
+        DEPENDS ${CMAKE_SOURCE_DIR}/third_party/cacert/cacert.pem
+                ${CMAKE_SOURCE_DIR}/tools/embed_client.sh
+        COMMENT "Embedding CA bundle"
+    )
+endif()
+add_custom_target(embed_cacert DEPENDS "${CACERT_HEADER}")
+add_dependencies(remotepad_core embed_cacert)
+target_include_directories(remotepad_core PUBLIC "${CMAKE_BINARY_DIR}")
 
 # Console executable (unchanged behaviour)
 set(WIN_RESOURCES)

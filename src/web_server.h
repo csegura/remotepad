@@ -1,8 +1,10 @@
 #pragma once
 
+#include "relay_client.h"
 #include "remote_pad.h"
 #include <atomic>
 #include <functional>
+#include <memory>
 #include <string>
 #include <thread>
 
@@ -15,6 +17,12 @@ class Loop;
 class WebServer {
 public:
     WebServer(int port, const std::string& staticDir, RemotePad& pad);
+
+    // Also accept tablets through the Internet relay. Call before run().
+    void enableRelay(const RelayConfig& config);
+
+    // URL for the tablet when the relay is enabled, empty otherwise
+    std::string relayTabletUrl() const;
 
     // Start the server (runs the uWS event loop)
     void run();
@@ -43,6 +51,7 @@ private:
     std::function<void(std::string_view)> broadcast_;
     std::atomic<bool> running_{false};
     std::atomic<bool> ready_{false};
+    std::unique_ptr<RelayClient> relay_;
     std::thread platformWatcher_;
     std::function<void()> closeApp_;
 };
