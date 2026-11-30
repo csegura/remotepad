@@ -88,10 +88,43 @@ const showBackground = (show) => {
   background.hidden = !show
 }
 
-const wsSend = (event, data = {}) => {
+const RELAY_BATCH_MS = 50
+const relayMatch = location.pathname.match(/^\/r\/([\w-]+)\/?$/)
+const relayRoom = relayMatch ? relayMatch[1] : null
+const relaySecret = decodeURIComponent(location.hash.slice(1))
+let pendingMoves = []
+let moveFlushTimer = null
+
+const buildWsUrl = () => {
+  const scheme = location.protocol === 'https:' ? 'wss:' : 'ws:'
+  const base = `${scheme}//${location.host}`
+  return relayRoom ? `${base}/ws/${relayRoom}?role=client` : base
+}
+
+const rawSend = (event, data = {}) => {
   if (ws && ws.readyState === WebSocket.OPEN) {
     ws.send(JSON.stringify({ event, data }))
   }
+}
+
+const flushMoves = () => {
+  clearTimeout(moveFlushTimer)
+  moveFlushTimer = null
+  if (pendingMoves.length === 0) {
+    return
+  }
+  rawSend('drawmovebatch', { points: pendingMoves })
+  pendingMoves = []
+}
+
+const wsSend = (event, data = {}) => {
+  if (event === 'drawmove' && relayRoom) {
+    pendingMoves.push(data)
+    moveFlushTimer = moveFlushTimer || setTimeout(flushMoves, RELAY_BATCH_MS)
+    return
+  }
+  flushMoves()
+  rawSend(event, data)
 }
 
 const ensureCaptureMeta = () => {
@@ -536,13 +569,16 @@ const handleControlMessage = (msg) => {
 }
 
 const connectWebSocket = () => {
-  const url = `ws://${location.host}`
+  const url = buildWsUrl()
   console.log('WS connecting to', url)
   ws = new WebSocket(url)
   ws.binaryType = 'blob'
 
   ws.onopen = () => {
     console.log('WS open')
+    if (relayRoom) {
+      rawSend('auth', { secret: relaySecret })
+    }
     connected = true
     reconnectDelay = RECONNECT_MIN
     container.classList.remove('disconnected')

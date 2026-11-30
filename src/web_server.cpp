@@ -176,6 +176,22 @@ static void handleMessage(WsType* ws, std::string_view message, RemotePad& pad) 
                 return;
             }
             pad.drawMove(x, y, lineWidth, color);
+        } else if (event == "drawmovebatch") {
+            if (!data.contains("points") || !data["points"].is_array()) {
+                sendControlEvent(ws, "error", "Invalid drawmovebatch payload");
+                return;
+            }
+            for (const auto& point : data["points"]) {
+                double x = 0.0;
+                double y = 0.0;
+                double lineWidth = 3.0;
+                std::string color;
+                if (!decodeDrawPayload(point, x, y, lineWidth, color)) {
+                    sendControlEvent(ws, "error", "Invalid drawmovebatch point");
+                    return;
+                }
+                pad.drawMove(x, y, lineWidth, color);
+            }
         } else if (event == "drawend") {
             pad.drawEnd();
         } else if (event == "drawclear") {
