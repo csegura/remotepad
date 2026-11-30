@@ -3,8 +3,10 @@
 ; Requires the Release binaries in build\vs2022-x64\Release.
 
 #ifndef AppVersion
-  #define AppVersion "1.1.0"
+  #define AppVersion "2.0.0-beta"
 #endif
+; Windows version resources accept numbers only; the beta suffix stays in the displayed name and file name.
+#define AppVersionNumeric "2.0.0.0"
 
 #define AppName "RemotePad"
 #define AppPublisher "Carlos Segura"
@@ -34,7 +36,7 @@ WizardStyle=modern
 ArchitecturesAllowed=x64compatible
 ArchitecturesInstallIn64BitMode=x64compatible
 PrivilegesRequired=admin
-VersionInfoVersion={#AppVersion}
+VersionInfoVersion={#AppVersionNumeric}
 VersionInfoProductName={#AppName}
 
 [Languages]

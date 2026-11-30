@@ -20,6 +20,8 @@ enum class Str {
     Start,
     Stop,
     Copy,
+    ModeLan,
+    ModeInternet,
     ClearDrawings,
     All,
     FullScreen,

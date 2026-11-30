@@ -44,6 +44,8 @@ constexpr int kIdPick = 103;
 constexpr int kIdStart = 105;
 constexpr int kIdCopy = 107;
 constexpr int kIdClear = 108;
+constexpr int kIdModeLan = 110;
+constexpr int kIdModeInternet = 111;
 constexpr const wchar_t kProjectUrl[] = L"https://github.com/csegura/remotepad";
 constexpr int kIdSegBase = 300;
 constexpr int kIdMenuShow = 201;
@@ -351,6 +353,10 @@ void MainWindow::onCreate() {
     portEdit_ = makeChild(hwnd_, instance_, L"EDIT", L"",
                           ES_NUMBER | ES_LEFT | WS_BORDER | WS_TABSTOP, 0, 0);
     SetWindowTextW(portEdit_, std::to_wstring(loadConfig().port).c_str());
+    modeLanButton_ = makeChild(hwnd_, instance_, L"BUTTON", ui::text(ui::Str::ModeLan),
+                               BS_OWNERDRAW | WS_TABSTOP, 0, kIdModeLan);
+    modeInternetButton_ = makeChild(hwnd_, instance_, L"BUTTON", ui::text(ui::Str::ModeInternet),
+                                    BS_OWNERDRAW | WS_TABSTOP, 0, kIdModeInternet);
 
     startButton_ = makeChild(hwnd_, instance_, L"BUTTON", ui::text(ui::Str::Start),
                              BS_OWNERDRAW | WS_TABSTOP, 0, kIdStart);
@@ -435,6 +441,12 @@ void MainWindow::onCommand(int id, int notification) {
         break;
     case kIdClear:
         session_.clearDrawings();
+        break;
+    case kIdModeLan:
+        setConnection(false);
+        break;
+    case kIdModeInternet:
+        setConnection(true);
         break;
     case kIdMenuShow:
         restoreFromTray();
@@ -579,6 +591,8 @@ void MainWindow::layoutControls() {
         {sessionLabel_,  32, 398, 308,  20},
         {portLabel_,     32, 434,  60,  20},
         {portEdit_,      96, 430,  88,  26},
+        {modeLanButton_,    190, 430,  72,  26},
+        {modeInternetButton_, 266, 430, 74, 26},
         {startButton_,   32, 466, 308,  34},
         {statusLabel_,   32, 508, 308,  20},
         {urlLabel_,      32, 534, 308,  18},
@@ -885,7 +899,7 @@ void MainWindow::startSession() {
     lanIp_ = winhelpers::getLanIp();
 
     Session::StartError error = Session::StartError::None;
-    if (!session_.start(targetFor(entries_[index]), *port, hwnd_, kMsgSessionEnded, error)) {
+    if (!session_.start(targetFor(entries_[index]), *port, internet_, hwnd_, kMsgSessionEnded, error)) {
         std::wstring message;
         switch (error) {
         case Session::StartError::AlreadyRunning: message = ui::text(ui::Str::ErrAlreadyRunning); break;
@@ -969,6 +983,8 @@ void MainWindow::updateUi(const wchar_t* statusOverride) {
     EnableWindow(refreshButton_, !running);
     EnableWindow(pickButton_, !running && !picking_);
     EnableWindow(portEdit_, !running);
+    EnableWindow(modeLanButton_, !running);
+    EnableWindow(modeInternetButton_, !running);
     EnableWindow(copyButton_, running);
     EnableWindow(clearButton_, running);
     for (HWND button : segmentButtons_) {
@@ -994,6 +1010,15 @@ void MainWindow::updateUi(const wchar_t* statusOverride) {
         wcscpy_s(trayData_.szTip, running ? ui::text(ui::Str::TrayRunning) : ui::text(ui::Str::TrayStopped));
         Shell_NotifyIconW(NIM_MODIFY, &trayData_);
     }
+}
+
+void MainWindow::setConnection(bool internet) {
+    if (session_.isRunning() || internet_ == internet) {
+        return;
+    }
+    internet_ = internet;
+    InvalidateRect(modeLanButton_, nullptr, TRUE);
+    InvalidateRect(modeInternetButton_, nullptr, TRUE);
 }
 
 void MainWindow::updatePreview() {
@@ -1209,7 +1234,9 @@ void MainWindow::drawButton(DRAWITEMSTRUCT* item) {
     const int id = static_cast<int>(item->CtlID);
     const bool isSegment = id >= kIdSegBase && id < kIdSegBase + kMaxSegments;
     const bool primary = id == kIdStart;
-    const bool selected = isSegment && (id - kIdSegBase - 1) == filter_;
+    const bool isMode = id == kIdModeLan || id == kIdModeInternet;
+    const bool selected = (isSegment && (id - kIdSegBase - 1) == filter_)
+                       || (isMode && (id == kIdModeInternet) == internet_);
     const bool disabled = (item->itemState & ODS_DISABLED) != 0;
     const bool pressed = (item->itemState & ODS_SELECTED) != 0;
 

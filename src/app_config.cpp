@@ -151,6 +151,10 @@ void ensureRelayIdentity(AppConfig& config) {
     exportEnvironment("RELAY_SECRET", config.relaySecret);
 }
 
+std::string internetRelayUrl(const AppConfig& config) {
+    return config.relayUrl.empty() ? std::string(kDefaultRelayUrl) : config.relayUrl;
+}
+
 AppConfig loadConfig() {
     AppConfig config;
     loadDotEnv(config);

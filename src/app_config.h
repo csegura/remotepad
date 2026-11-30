@@ -2,7 +2,7 @@
 
 #include <string>
 
-constexpr const char* REMOTEPAD_VERSION = "1.1.0";
+constexpr const char* REMOTEPAD_VERSION = "2.0.0-beta";
 constexpr const char* REMOTEPAD_URL = "https://github.com/csegura/remotepad";
 
 struct AppConfig {
@@ -15,6 +15,12 @@ struct AppConfig {
 
     bool relayEnabled() const { return !relayUrl.empty(); }
 };
+
+// Relay used for Internet mode when RELAY_URL is not set in .env or the environment.
+constexpr const char* kDefaultRelayUrl = "wss://remotepad-relay.romheat.workers.dev";
+
+// Relay URL for Internet mode: RELAY_URL when set, otherwise kDefaultRelayUrl.
+std::string internetRelayUrl(const AppConfig& config);
 
 AppConfig loadConfig();
 

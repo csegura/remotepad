@@ -31,6 +31,8 @@ constexpr std::array<Entry, static_cast<size_t>(Str::ErrTimeout) + 1> kTable{{
     {L"Start", L"Iniciar"},
     {L"Stop", L"Detener"},
     {L"Copy", L"Copiar"},
+    {L"LAN", L"LAN"},
+    {L"Internet", L"Internet"},
     {L"Clear drawings", L"Borrar dibujos"},
     {L"All", L"Todos"},
     {L"Full screen", L"Pantalla completa"},

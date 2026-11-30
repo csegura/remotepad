@@ -2,8 +2,8 @@
 #include <winver.h>
 
 #define IDI_REMOTEPAD 1
-#define REMOTEPAD_VERSION_CSV 1,1,0,0
-#define REMOTEPAD_VERSION_STR "1.1.0"
+#define REMOTEPAD_VERSION_CSV 2,0,0,0
+#define REMOTEPAD_VERSION_STR "2.0.0-beta"
 
 IDI_REMOTEPAD ICON "../../../assets/remotepad.ico"
 

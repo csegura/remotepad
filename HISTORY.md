@@ -1,5 +1,18 @@
 # History
 
+## 2.0.0-beta — 2026-11-30
+- Internet relay: the host connects out to `wss://remotepad-relay.romheat.workers.dev`, so tablets reach the PC without port forwarding. Settings: `RELAY_URL`, `RELAY_ROOM`, `RELAY_SECRET` (`.env` or environment)
+- GUI: LAN / Internet toggle next to the port. Internet uses `RELAY_URL` when set, otherwise the built-in default relay. LAN is the default selection
+- Tablet client sends drawing moves in 50 ms batches in relay mode, and works under `/r/<room>`
+- Windows and Linux builds go through CMake (the Linux `Makefile` wraps it). The relay client uses IXWebSocket and mbedTLS, with an embedded CA bundle (`third_party/cacert/cacert.pem`)
+- Version 2.0.0-beta (executables, manifest, version resources, installer). The installer keeps the same AppId, so it upgrades 1.1.0 in place
+
+## 2026-11-30 — GUI: LAN or Internet connection choice (branch v2)
+- The Windows GUI has a LAN / Internet toggle next to the port; LAN is the default, and the choice is locked while a session runs
+- Internet uses `RELAY_URL` from `.env` or the environment when set, otherwise the built-in default `wss://remotepad-relay.romheat.workers.dev` (`kDefaultRelayUrl`)
+- LAN ignores the relay settings; the console `remotepad.exe` keeps its previous behaviour (relay only when `RELAY_URL` is set)
+- Files modified: `src/app_config.h`, `src/app_config.cpp`, `src/gui/session.h`, `src/gui/session.cpp`, `src/gui/main_window.h`, `src/gui/main_window.cpp`, `src/gui/strings.h`, `src/gui/strings.cpp`
+
 ## 1.1.0 — 2026-11-28
 - GUI: "Borrar dibujos" button clears the overlay and the drawings on the connected tablets (same path as CTRL+SHIFT+,). The button is enabled only while a session runs.
 - Closing the GUI or stopping the session clears the drawings and removes the overlay (the session worker does this before it ends).

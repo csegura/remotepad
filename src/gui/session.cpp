@@ -17,8 +17,8 @@ Session::~Session() {
     stop();
 }
 
-bool Session::start(const winhelpers::Target& target, int port, HWND notifyWindow, UINT endedMessage,
-                    StartError& error) {
+bool Session::start(const winhelpers::Target& target, int port, bool internet, HWND notifyWindow,
+                    UINT endedMessage, StartError& error) {
     if (running_.load()) {
         error = StartError::AlreadyRunning;
         return false;
@@ -32,6 +32,8 @@ bool Session::start(const winhelpers::Target& target, int port, HWND notifyWindo
 
     AppConfig config = loadConfig();
     config.port = port;
+    // The LAN choice ignores any relay settings; the Internet choice uses RELAY_URL or the default relay.
+    config.relayUrl = internet ? internetRelayUrl(config) : std::string();
 
     std::unique_ptr<WinOverlay> overlay;
     std::unique_ptr<platform::IScreenCapture> capture;

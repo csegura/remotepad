@@ -34,10 +34,11 @@ public:
 
     enum class StartError { None, AlreadyRunning, WindowGone, OverlayFailed, PortBusy, Timeout };
 
-    // Starts the session. Blocks until the port is listening or startup fails.
+    // Starts the session. internet=false serves the LAN only; internet=true also connects
+    // to the Internet relay (internetRelayUrl). Blocks until the port is listening or startup fails.
     // On exit (including a hotkey quit) the worker posts endedMessage to notifyWindow.
-    bool start(const winhelpers::Target& target, int port, HWND notifyWindow, UINT endedMessage,
-               StartError& error);
+    bool start(const winhelpers::Target& target, int port, bool internet, HWND notifyWindow,
+               UINT endedMessage, StartError& error);
 
     // Stops the session and joins the worker. Safe to call repeatedly.
     // The worker clears the drawings and removes the overlay before it ends.

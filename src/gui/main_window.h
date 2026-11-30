@@ -79,6 +79,7 @@ private:
     int selectedEntry() const;
     winhelpers::Target targetFor(const ListEntry& entry) const;
     void setFilter(int monitorIndex);
+    void setConnection(bool internet);
     void selectWindowByHandle(HWND target);
     void startPicking();
     void stopPicking(const wchar_t* message);
@@ -123,6 +124,8 @@ private:
     HWND portLabel_ = nullptr;
     HWND portEdit_ = nullptr;
     HWND startButton_ = nullptr;
+    HWND modeLanButton_ = nullptr;      // LAN: tablets on the same network
+    HWND modeInternetButton_ = nullptr; // Internet: through the relay
     HWND statusLabel_ = nullptr;
     HWND urlLabel_ = nullptr;
     HWND urlEdit_ = nullptr;
@@ -148,6 +151,7 @@ private:
     std::vector<winhelpers::MonitorEntry> monitors_;
     std::vector<ListEntry> entries_;
     int filter_ = -1;
+    bool internet_ = false; // connection choice: false = LAN, true = Internet relay
 
     HBITMAP previewBitmap_ = nullptr;
     int previewWidth_ = 0;
