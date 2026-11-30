@@ -4,7 +4,7 @@
 Plan: ~/.claude/plans/some-times-client-and-nested-ullman.md
 
 - [x] Verify Cloudflare Free plan limits: 100k requests/day, 20:1 incoming WS ratio, 13k GB-s/day, 32 MiB max WS message (since 2025-10-25), SQLite DO only
-- [ ] Relay repository: Worker + Room Durable Object + tests
+- [x] Relay repository (../remotepad-relay): Worker + Room Durable Object + tests (7 passing); not deployed yet
 - [x] Client: protocol-aware wss URL, room/secret from URL fragment, drawmove batching, heartbeat, host_offline UI (host_offline UI and heartbeat still pending)
 - [x] Server: accept batched drawmove (event drawmovebatch) in handleMessage
 - [ ] Host: RelayClient (outbound TLS WebSocket) and reply sink interface
