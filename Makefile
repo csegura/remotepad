@@ -21,6 +21,7 @@ SOURCES := $(SRC_DIR)/main.cpp \
            $(SRC_DIR)/remote_pad.cpp \
            $(SRC_DIR)/x_tools.cpp \
            $(SRC_DIR)/x_screen.cpp \
+           $(SRC_DIR)/message_handler.cpp \
            $(SRC_DIR)/web_server.cpp \
            $(SRC_DIR)/platform/linux/linux_overlay.cpp \
            $(SRC_DIR)/platform/linux/linux_screen_capture.cpp

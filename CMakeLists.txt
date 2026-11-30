@@ -43,6 +43,7 @@ set(CORE_SOURCES
     src/app_config.cpp
     src/draw_color.cpp
     src/remote_pad.cpp
+    src/message_handler.cpp
     src/web_server.cpp
 )
 

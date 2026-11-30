@@ -1,5 +1,6 @@
 #include "web_server.h"
 #include "embedded_client.h"
+#include "message_handler.h"
 
 #include <App.h>
 #include <nlohmann/json.hpp>
@@ -20,34 +21,22 @@
 using json = nlohmann::json;
 namespace fs = std::filesystem;
 
-struct PerSocketData {
-    uint64_t captureSeq = 0;
-};
+struct PerSocketData;
 using WsType = uWS::WebSocket<false, true, PerSocketData>;
 
-static void sendControlEvent(WsType* ws, const std::string& event, const std::string& message = "") {
-    json payload = {{"event", event}};
-    if (!message.empty()) {
-        payload["data"] = {{"message", message}};
-    }
-    ws->send(payload.dump(), uWS::OpCode::TEXT);
-}
+class WsChannel : public ClientChannel {
+public:
+    void attach(WsType* ws) { ws_ = ws; }
+    void sendText(const std::string& text) override { ws_->send(text, uWS::OpCode::TEXT); }
+    void sendBinary(std::string_view data) override { ws_->send(data, uWS::OpCode::BINARY); }
 
-static bool decodeDrawPayload(const json& data, double& x, double& y, double& lineWidth, std::string& color) {
-    if (!data.is_object()) {
-        return false;
-    }
-    if (!data.contains("x") || !data["x"].is_number()) return false;
-    if (!data.contains("y") || !data["y"].is_number()) return false;
-    if (!data.contains("lineWidth") || !data["lineWidth"].is_number()) return false;
-    if (!data.contains("color") || !data["color"].is_string()) return false;
+private:
+    WsType* ws_ = nullptr;
+};
 
-    x = data["x"].get<double>();
-    y = data["y"].get<double>();
-    lineWidth = data["lineWidth"].get<double>();
-    color = data["color"].get<std::string>();
-    return true;
-}
+struct PerSocketData {
+    WsChannel channel;
+};
 
 WebServer::WebServer(int port, const std::string& staticDir, RemotePad& pad)
     : port_(port), staticDir_(staticDir), pad_(pad) {
@@ -122,95 +111,6 @@ void WebServer::watchPlatform() {
     }
 }
 
-static void handleMessage(WsType* ws, std::string_view message, RemotePad& pad) {
-    try {
-        auto msg = json::parse(message);
-        const std::string event = msg.value("event", "");
-        auto data = msg.value("data", json::object());
-
-        if (event == "capture") {
-            sendControlEvent(ws, "capture_started");
-            auto* perSocket = ws->getUserData();
-            perSocket->captureSeq += 1;
-            const uint64_t captureSeq = perSocket->captureSeq;
-            const auto captureTs = std::chrono::duration_cast<std::chrono::milliseconds>(
-                std::chrono::steady_clock::now().time_since_epoch()).count();
-            auto frame = pad.captureScreen();
-            if (!frame.png.empty()) {
-                json ready = {
-                    {"event", "capture_ready"},
-                    {"data", {
-                        {"capture_seq", captureSeq},
-                        {"capture_ts", captureTs},
-                        {"sourceWidth", frame.sourceWidth},
-                        {"sourceHeight", frame.sourceHeight}
-                    }}
-                };
-                ws->send(ready.dump(), uWS::OpCode::TEXT);
-                ws->send(
-                    std::string_view(
-                        reinterpret_cast<const char*>(frame.png.data()),
-                        frame.png.size()),
-                    uWS::OpCode::BINARY);
-            } else {
-                sendControlEvent(ws, "capture_failed", "Screen capture failed");
-            }
-        } else if (event == "drawstart") {
-            double x = 0.0;
-            double y = 0.0;
-            double lineWidth = 3.0;
-            std::string color;
-            if (!decodeDrawPayload(data, x, y, lineWidth, color)) {
-                sendControlEvent(ws, "error", "Invalid drawstart payload");
-                return;
-            }
-            pad.activateOverlay();
-            pad.drawStart(x, y, lineWidth, color);
-        } else if (event == "drawmove") {
-            double x = 0.0;
-            double y = 0.0;
-            double lineWidth = 3.0;
-            std::string color;
-            if (!decodeDrawPayload(data, x, y, lineWidth, color)) {
-                sendControlEvent(ws, "error", "Invalid drawmove payload");
-                return;
-            }
-            pad.drawMove(x, y, lineWidth, color);
-        } else if (event == "drawmovebatch") {
-            if (!data.contains("points") || !data["points"].is_array()) {
-                sendControlEvent(ws, "error", "Invalid drawmovebatch payload");
-                return;
-            }
-            for (const auto& point : data["points"]) {
-                double x = 0.0;
-                double y = 0.0;
-                double lineWidth = 3.0;
-                std::string color;
-                if (!decodeDrawPayload(point, x, y, lineWidth, color)) {
-                    sendControlEvent(ws, "error", "Invalid drawmovebatch point");
-                    return;
-                }
-                pad.drawMove(x, y, lineWidth, color);
-            }
-        } else if (event == "drawend") {
-            pad.drawEnd();
-        } else if (event == "drawclear") {
-            pad.drawClear();
-        } else if (event == "undo") {
-            pad.undo();
-        } else if (event == "screenshot") {
-            pad.takeScreenshot("./screenshots");
-            sendControlEvent(ws, "screenshot_saved", "Screenshot saved");
-        } else if (event == "end") {
-            pad.drawClear();
-            pad.deactivateOverlay();
-        }
-    } catch (const std::exception& e) {
-        std::cerr << "WebSocket message error: " << e.what() << std::endl;
-        sendControlEvent(ws, "error", "WebSocket message parse error");
-    }
-}
-
 void WebServer::run() {
     uWS::App app;
 
@@ -221,15 +121,14 @@ void WebServer::run() {
 
     app.ws<PerSocketData>("/*", uWS::App::WebSocketBehavior<PerSocketData>{
         .open = [&instanceId](WsType* ws) {
-            auto* perSocket = ws->getUserData();
-            perSocket->captureSeq = 0;
+            ws->getUserData()->channel.attach(ws);
             ws->subscribe("broadcast");
             json hello = {{"event", "hello"}, {"data", {{"instanceId", instanceId}}}};
             ws->send(hello.dump(), uWS::OpCode::TEXT);
             std::cout << "Client connected" << std::endl;
         },
         .message = [padPtr](WsType* ws, std::string_view message, uWS::OpCode /*opCode*/) {
-            handleMessage(ws, message, *padPtr);
+            handleClientMessage(ws->getUserData()->channel, message, *padPtr);
         },
         .close = [](WsType* /*ws*/, int /*code*/, std::string_view /*message*/) {
             std::cout << "Client disconnected" << std::endl;
