@@ -477,6 +477,7 @@ const applyImage = async (blob, frameMeta) => {
     if (frameMeta.captureSeq <= lastAppliedCaptureSeq) {
       capturing = false
       drawingEnabled = true
+      showLoader(false)
       return
     }
     lastAppliedCaptureSeq = frameMeta.captureSeq
@@ -525,8 +526,9 @@ const handleControlMessage = (msg) => {
     const newId = msg.data?.instanceId || null
     if (serverInstanceId !== null && newId !== serverInstanceId) {
       clearLocalStrokes()
-      lastAppliedCaptureSeq = 0
     }
+    // The host numbers captures per connection, so every connection starts again at 1
+    lastAppliedCaptureSeq = 0
     serverInstanceId = newId
     requestCapture('connect')
     return
